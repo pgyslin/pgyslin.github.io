@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script src="data.js"></script>
+</head>
+<body>
+<title>Ringo Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout : scène collante à gauche (aperçu + barre d'actions), panneau à onglets inclinés à droite ; une colonne sur téléphone.
+   Monde visuel unique et sombre, façon interface de JRPG : plaques inclinées, trames, accents volt + rose repris de l'éditeur d'origine. */
+:root {
+  color-scheme: dark;
+  --ink: #0c0b12;
+  --panel: #17151f;
+  --panel-2: #201d2b;
+  --line: #34304a;
+  --paper: #f3f1e8;
+  --muted: #a09cb6;
+  --volt: #e6ff3b;
+  --rose: #ff3b7f;
+  --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+  --font-ui: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--ink); color: var(--paper); }
+body {
+  font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 32px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(230,255,59,.07) 1px, transparent 1.6px) 0 0 / 9px 9px,
+    var(--ink);
+  min-height: 100%;
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+
+/* ---------- En-tête ---------- */
+header.top { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; padding-block: 22px 18px; }
+.logo { position: relative; display: inline-block; transform: rotate(-3deg); }
+.logo::before { content: ""; position: absolute; inset: 6px -10px -6px 8px; background: var(--rose); transform: skewX(-14deg); }
+.logo h1 {
+  position: relative; margin: 0; font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1; letter-spacing: .02em; text-transform: uppercase;
+  background: var(--paper); color: var(--ink); padding: 6px 22px 8px 18px; transform: skewX(-14deg);
+}
+.logo h1 span { display: inline-block; transform: skewX(14deg); }
+.logo h1 em { font-style: normal; color: var(--rose); }
+header.top p { margin: 0; color: var(--muted); max-width: 46ch; font-size: .95rem; text-wrap: balance; }
+@media (max-width: 460px) { header.top .keys, header.top .more + .more { display: none; } header.top { padding-block: 16px 12px; } }
+header.top kbd { font-family: var(--font-ui); font-weight: 700; background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--paper); font-size: .85em; }
+
+/* ---------- Grille principale ---------- */
+.layout { display: grid; grid-template-columns: minmax(300px, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); min-width: 0; }
+@media (max-width: 880px) { .stage { position: static; } }
+@media (max-width: 460px) { .tab { font-size: 1.05rem; padding: 7px 14px 5px; } }
+
+.frame {
+  position: relative; background: var(--panel); padding: 10px;
+  clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
+}
+.frame::after { content: ""; position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; background: var(--volt); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+#preview { display: block; width: 100%; height: auto; max-width: 100%; aspect-ratio: 720 / 680; background: #000; }
+.checker { background-image: conic-gradient(#2a2838 25%, #1c1a26 0 50%, #2a2838 0 75%, #1c1a26 0); background-size: 22px 22px; }
+.live { position: absolute; top: 18px; left: 18px; font-family: var(--font-ui); font-weight: 700; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; background: var(--rose); color: #fff; padding: 2px 10px; transform: skewX(-14deg); }
+.live.rec { background: #ff2a2a; }
+
+.actions { display: grid; grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.btn.big { font-size: 1.2rem; }
+.actions-sub { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 10px; }
+.grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.grp-l { font-family: var(--font-ui); font-weight: 700; font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+@media (max-width: 460px) {
+  .actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .actions .big { grid-column: 1 / -1; }
+}
+
+/* ---------- Boutons ---------- */
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn {
+  position: relative; font-family: var(--font-ui); font-weight: 700; font-size: 1rem; letter-spacing: .06em; text-transform: uppercase;
+  border: 0; background: var(--panel-2); color: var(--paper); padding: 10px 12px; min-height: 44px;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  transition: background .12s, color .12s, transform .08s;
+}
+.btn:hover { background: #2c2840; }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible, .chip:focus-visible, .thumb:focus-visible, .tab:focus-visible, .sw:focus-visible, .pat:focus-visible { outline: 3px solid var(--volt); outline-offset: 2px; }
+.btn.primary { background: var(--volt); color: var(--ink); }
+.btn.primary:hover { background: #f1ff7a; }
+.btn.hot { background: var(--rose); color: #fff; }
+.btn.small { font-size: .85rem; min-height: 34px; padding: 6px 12px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Panneau ---------- */
+.panel { min-width: 0; }
+.tabs { display: flex; gap: 4px; margin-bottom: -1px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; }
+.tabbar { position: relative; }
+@media (max-width: 880px) {
+  .tabbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--ink); padding-top: 6px; }
+  .tabbar::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 36px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--ink)); }
+}
+.sheet .tabs, .seg { overflow: visible; }
+.tab {
+  font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; letter-spacing: .04em; text-transform: uppercase;
+  border: 0; background: var(--panel-2); color: var(--muted); padding: 8px 20px 6px;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.tab[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+.tab:hover:not([aria-selected="true"]) { color: var(--paper); }
+.sheet { background: var(--panel); border-top: 3px solid var(--paper); padding: 16px; min-width: 0; }
+
+.sec + .sec { margin-top: 20px; }
+.sec h2 {
+  display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px;
+  font-family: var(--font-ui); font-weight: 700; font-size: .85rem; letter-spacing: .16em; text-transform: uppercase; color: var(--volt);
+}
+.sec h2 small { color: var(--muted); letter-spacing: .04em; font-weight: 600; text-transform: none; font-size: .85rem; }
+.hint { margin: 0 0 10px; color: var(--muted); font-size: .88rem; }
+
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  font-family: var(--font-ui); font-weight: 600; font-size: .95rem; letter-spacing: .03em;
+  border: 1px solid var(--line); background: var(--panel-2); color: var(--paper); padding: 5px 12px; border-radius: 2px;
+  transform: skewX(-10deg);
+}
+.chip > span { display: inline-block; transform: skewX(10deg); }
+.chip[aria-pressed="true"] { background: var(--volt); color: var(--ink); border-color: var(--volt); }
+.chip.rose[aria-pressed="true"] { background: var(--rose); color: #fff; border-color: var(--rose); }
+
+/* ---------- Grilles de vignettes ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; max-height: 52vh; overflow: auto; padding: 2px 4px 4px 2px; scrollbar-color: var(--line) transparent; }
+@media (max-width: 880px) { .grid { max-height: none; } }
+.fam { background: var(--panel-2); border: 2px solid transparent; padding: 4px; min-width: 0; }
+.fam.sel { border-color: var(--volt); }
+.fam.talk { box-shadow: inset 0 0 0 2px var(--rose); }
+.thumb { display: block; width: 100%; padding: 0; border: 0; background: #0f0e15; line-height: 0; }
+.thumb img { width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; display: block; }
+#gridEyes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+#gridEyes .thumb img { aspect-ratio: 248 / 70; }
+.fam .meta { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px; }
+.fam .id { font-family: var(--font-ui); font-weight: 600; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vars { display: flex; gap: 3px; }
+.var svg { display: block; margin: 0 auto; }
+.var[aria-pressed="true"] { --icon-bg: var(--paper); }
+.var { width: 28px; height: 24px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-family: var(--font-ui); font-weight: 700; font-size: .72rem; padding: 0; line-height: 18px; }
+.var[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.var[disabled] { opacity: .2; cursor: default; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -4px 0 10px; font-size: .82rem; color: var(--muted); }
+@media (max-width: 460px) { .legend { flex-direction: column; align-items: flex-start; } }
+.lgi { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; }
+.lg { width: 14px; height: 14px; display: inline-block; border: 2px solid var(--volt); }
+.lg.tk { border-color: var(--rose); }
+.lg-k { display: inline-flex; gap: 3px; color: var(--paper); }
+.badge { font-family: var(--font-ui); font-weight: 700; font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; padding: 0 5px; }
+.badge.rest { background: var(--volt); color: var(--ink); }
+.fam { position: relative; }
+.badge.on-thumb { position: absolute; top: 8px; left: 8px; pointer-events: none; }
+.badge.tk { background: var(--rose); color: #fff; }
+
+/* ---------- Champs ---------- */
+.field { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 3.2em; align-items: center; gap: 10px; margin-top: 8px; color: var(--muted); font-size: .9rem; }
+.field output { font-family: var(--font-ui); font-weight: 600; color: var(--paper); text-align: right; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--volt); }
+.check { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--paper); font-size: .92rem; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--volt); }
+textarea, input[type=text], select {
+  width: 100%; background: var(--ink); color: var(--paper); border: 1px solid var(--line); border-radius: 2px;
+  padding: 10px 12px; font: inherit;
+}
+textarea { min-height: 92px; resize: vertical; }
+textarea:focus, input[type=text]:focus, select:focus { outline: 2px solid var(--volt); outline-offset: 0; border-color: var(--volt); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+@media (max-width: 460px) { .two { grid-template-columns: minmax(0, 1fr); } }
+label.lbl { display: block; font-family: var(--font-ui); font-weight: 600; font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sw { width: 32px; height: 32px; padding: 0; border: 2px solid var(--line); transform: rotate(45deg) scale(.82); }
+.sw[aria-pressed="true"] { border-color: var(--paper); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--volt); }
+input[type=color] { width: 40px; height: 32px; padding: 0; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; }
+.pats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 460px) { .pats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pat { border: 2px solid var(--line); background: var(--panel-2); padding: 0; line-height: 0; }
+.pat canvas { width: 100%; height: auto; aspect-ratio: 3 / 2; display: block; }
+.pat span { display: block; line-height: 1.6; font-family: var(--font-ui); font-weight: 600; font-size: .8rem; color: var(--muted); }
+.pat[aria-pressed="true"] { border-color: var(--volt); }
+.pat[aria-pressed="true"] span { color: var(--volt); }
+
+.saved { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.card { background: var(--panel-2); padding: 6px; display: grid; gap: 6px; min-width: 0; }
+.card img { width: 100%; height: auto; aspect-ratio: 720 / 680; object-fit: cover; display: block; background: #0f0e15; }
+.card .nm { font-family: var(--font-ui); font-weight: 600; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .row { margin-top: 0; gap: 6px; }
+.empty { color: var(--muted); font-size: .9rem; border: 1px dashed var(--line); padding: 14px; }
+
+.layers { display: grid; gap: 8px; margin-top: 10px; }
+.layer { background: var(--panel-2); padding: 8px 10px; display: grid; gap: 6px; min-width: 0; }
+.layer-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.layer-head img { width: 44px; height: 44px; object-fit: contain; background: #0f0e15; flex: none; }
+.layer-head .nm { flex: 1; min-width: 0; font-family: var(--font-ui); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer .field { grid-template-columns: 6.5em minmax(0, 1fr) 3.2em; margin-top: 0; }
+.layer select { width: auto; padding: 4px 8px; }
+.import { margin-top: 12px; border: 1px dashed var(--line); padding: 10px; }
+.frame.drop { outline: 3px dashed var(--volt); outline-offset: -6px; }
+.status { min-height: 1.4em; margin-top: 10px; font-size: .9rem; color: var(--muted); }
+.status.ok { color: var(--volt); }
+.status.err { color: var(--rose); }
+
+/* ---------- Fenêtre d'export de secours ---------- */
+.modal { position: fixed; inset: 0; z-index: 30; background: rgba(6,6,10,.86); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.modal-box { background: var(--panel); border-top: 3px solid var(--volt); padding: 16px; max-width: min(720px, 100%); width: 100%; max-height: 100%; overflow: auto; }
+.modal-box img, .modal-box video { width: 100%; height: auto; display: block; background: #000; }
+.modal-box p { color: var(--muted); margin: 0 0 10px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><h1><span>Ringo <em>Studio</em></span></h1></div>
+    <p><span class="lead">Compose une expression,</span><span class="more"> écris une réplique et fais-la jouer.</span> <span class="more">Clignement automatique, synchro labiale par syllabe, boîte de dialogue et export.</span>
+      <span class="keys">Raccourcis&nbsp;: <kbd>←</kbd><kbd>→</kbd> yeux, <kbd>↑</kbd><kbd>↓</kbd> bouche, <kbd>B</kbd> cligner, <kbd>Espace</kbd> parler, <kbd>R</kbd> hasard, <kbd>Entrée</kbd> page suivante.</span></p>
+  </header>
+
+  <div class="layout">
+    <!-- ======== Scène ======== -->
+    <section class="stage" aria-label="Aperçu">
+      <div class="frame" id="frame">
+        <canvas id="preview" width="720" height="680" aria-label="Portrait de Ringo"></canvas>
+        <div class="live" id="live" hidden>En scène</div>
+      </div>
+      <div class="actions main">
+        <button class="btn primary big" id="speakBtn">Parler</button>
+        <button class="btn" id="loopBtn">Boucle</button>
+        <button class="btn" id="blinkBtn">Cligner</button>
+        <button class="btn" id="randBtn">Hasard</button>
+      </div>
+      <div class="actions-sub">
+        <div class="grp"><span class="grp-l">Exporter</span><button class="btn small" id="pngBtn">Image PNG</button><button class="btn small" id="recBtn">Vidéo</button></div>
+        <div class="grp"><span class="grp-l">Visage</span><button class="btn small" id="saveExprBtn">Mémoriser</button><button class="btn small" id="resetBtn">Réinitialiser</button></div>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </section>
+
+    <!-- ======== Panneau ======== -->
+    <section class="panel">
+      <div class="tabbar"><div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="t-face" aria-selected="true" aria-controls="p-face">Visage</button>
+        <button class="tab" role="tab" id="t-line" aria-selected="false" aria-controls="p-line">Réplique</button>
+        <button class="tab" role="tab" id="t-scene" aria-selected="false" aria-controls="p-scene">Scène</button>
+        <button class="tab" role="tab" id="t-saved" aria-selected="false" aria-controls="p-saved">Expressions</button>
+      </div></div>
+
+      <!-- Visage -->
+      <div class="sheet" role="tabpanel" id="p-face">
+        <div class="sec">
+          <div class="seg" style="margin-bottom:12px">
+            <button class="chip" id="subEyes" aria-pressed="true"><span>Yeux (<span id="nEyes">0</span>)</span></button>
+            <button class="chip" id="subMouth" aria-pressed="false"><span>Bouche (<span id="nMouth">0</span>)</span></button>
+          </div>
+
+          <div id="eyesPane">
+            <p class="hint">Chaque famille a trois états, au choix sous chaque vignette : ouvert, mi-clos, fermé. Le clignement automatique s'en sert.</p>
+            <div class="grid" id="gridEyes"></div>
+          </div>
+
+          <div id="mouthPane" hidden>
+            <div class="seg" style="margin-bottom:10px">
+              <button class="chip" id="modeRest" aria-pressed="true"><span>Bouche de repos</span></button>
+              <button class="chip rose" id="modeTalk" aria-pressed="false"><span>Frames de parole (<span id="nTalk">0</span>)</span></button>
+            </div>
+            <p class="hint" id="mouthHint"></p>
+            <p class="legend"><span class="lgi"><span class="lg rest"></span> bouche de repos</span><span class="lgi"><span class="lg tk"></span> utilisée pour parler</span><span class="lgi"><span class="lg-k" id="lgIcons"></span> fermée, entrouverte, ouverte</span></p>
+            <div class="grid" id="gridMouth"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Réplique -->
+      <div class="sheet" role="tabpanel" id="p-line" hidden>
+        <div class="sec">
+          <h2>Réplique</h2>
+          <div class="two">
+            <div><label class="lbl" for="speaker">Nom affiché</label><input type="text" id="speaker" value="Ringo" maxlength="24"></div>
+            <div><label class="lbl" for="voice">Voix</label><select id="voice"><option value="">Voix par défaut</option></select></div>
+          </div>
+          <div style="margin-top:10px">
+            <label class="lbl" for="text">Texte</label>
+            <textarea id="text">Salut ! Moi, c'est Ringo. Prête pour une nouvelle mission ?</textarea>
+          </div>
+          <div class="row">
+            <button class="btn primary small" id="speakBtn2">Faire parler</button>
+            <button class="btn small" id="stopBtn">Stop</button>
+            <label class="check" style="margin:0 0 0 6px"><input type="checkbox" id="mute"> Sans son</label>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>Diction</h2>
+          <div class="field"><span>Débit</span><input type="range" id="rate" min="0.6" max="1.6" step="0.05" value="1"><output id="rateV">1.00</output></div>
+          <div class="field"><span>Hauteur</span><input type="range" id="pitch" min="0.5" max="2" step="0.05" value="1.15"><output id="pitchV">1.15</output></div>
+          <div class="field"><span>Bouche max / s</span><input type="range" id="fps" min="4" max="20" value="12"><output id="fpsV">12</output></div>
+        </div>
+
+        <div class="sec">
+          <h2>Synchro labiale</h2>
+          <div class="seg" id="syncSeg">
+            <button class="chip" data-sync="auto" aria-pressed="true"><span>Auto par syllabe</span></button>
+            <button class="chip" data-sync="manual" aria-pressed="false"><span>Mes frames de parole</span></button>
+          </div>
+          <p class="hint" style="margin-top:8px">Auto : voyelles = bouche ouverte, consonnes = entrouverte, m / b / p et ponctuation = fermée, dans la famille de la bouche de repos.</p>
+        </div>
+
+        <div class="sec">
+          <h2>Boîte de dialogue</h2>
+          <label class="check"><input type="checkbox" id="showBox" checked> Afficher la boîte (incluse dans les exports)</label>
+          <label class="check"><input type="checkbox" id="typewriter" checked> Texte qui s'écrit au rythme de la voix</label>
+        </div>
+      </div>
+
+      <!-- Scène -->
+      <div class="sheet" role="tabpanel" id="p-scene" hidden>
+        <div class="sec">
+          <h2>Cadrage</h2>
+          <div class="seg" id="viewSeg">
+            <button class="chip" data-view="buste" aria-pressed="true"><span>Buste</span></button>
+            <button class="chip" data-view="visage" aria-pressed="false"><span>Gros plan</span></button>
+            <button class="chip" data-view="large" aria-pressed="false"><span>Plan large</span></button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>Fond</h2>
+          <div class="pats" id="pats"></div>
+          <div class="row">
+            <div class="swatches" id="swatches"></div>
+          </div>
+          <div class="row">
+            <label class="lbl" for="c1" style="margin:0">Couleur 1</label><input type="color" id="c1" value="#14141f">
+            <label class="lbl" for="c2" style="margin:0 0 0 8px">Couleur 2</label><input type="color" id="c2" value="#e6ff3b">
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>Pose</h2>
+          <div class="seg" id="poseSeg"></div>
+          <p class="hint" style="margin-top:8px">Une pose importée remplace le corps d'origine. Les yeux et la bouche restent animés par-dessus ; ajuste-les avec « Position » si le visage n'est pas au même endroit.</p>
+        </div>
+
+        <div class="sec">
+          <h2>Bras et calques</h2>
+          <label class="check"><input type="checkbox" id="armR"> Bras droit (gant), sprite d'origine</label>
+          <div class="layers" id="layerList"></div>
+          <div class="import">
+            <div class="seg" id="importKind">
+              <button class="chip" data-kind="overlay" aria-pressed="true"><span>Importer un calque (bras, accessoire)</span></button>
+              <button class="chip" data-kind="pose" aria-pressed="false"><span>Importer une pose complète</span></button>
+            </div>
+            <div class="row">
+              <label class="btn small primary" for="importFile" style="display:inline-flex;align-items:center">Choisir des PNG…</label>
+              <input type="file" id="importFile" accept="image/png,image/webp,image/*" multiple hidden>
+              <span class="hint" style="margin:0">ou glisse les fichiers sur l'aperçu</span>
+            </div>
+            <p class="hint" style="margin-top:8px">Même format que tes sprites : fond transparent, cadré sur la même toile que le corps (1024 × 1024, ou 512 × 512 comme le bras d'origine). Les fichiers restent dans ce navigateur.</p>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>Animation</h2>
+          <label class="check"><input type="checkbox" id="autoBlink" checked> Clignement automatique</label>
+          <label class="check"><input type="checkbox" id="breath" checked> Respiration légère</label>
+        </div>
+
+        <div class="sec">
+          <h2>Position <small>en pixels</small></h2>
+          <div class="field"><span>Yeux ↔</span><input type="range" id="eX" min="-40" max="40" value="0"><output id="eXv">0</output></div>
+          <div class="field"><span>Yeux ↕</span><input type="range" id="eY" min="-40" max="40" value="0"><output id="eYv">0</output></div>
+          <div class="field"><span>Bouche ↔</span><input type="range" id="mX" min="-60" max="60" value="0"><output id="mXv">0</output></div>
+          <div class="field"><span>Bouche ↕</span><input type="range" id="mY" min="-60" max="60" value="0"><output id="mYv">0</output></div>
+          <div class="row"><button class="btn small" id="recenter">Recaler le visage</button><span class="hint" style="margin:0">Remet yeux et bouche à leur place exacte sur le corps d'origine.</span></div>
+        </div>
+      </div>
+
+      <!-- Expressions -->
+      <div class="sheet" role="tabpanel" id="p-saved" hidden>
+        <div class="sec">
+          <h2>Expressions mémorisées <small>dans ce navigateur</small></h2>
+          <div class="row" style="margin-top:0;margin-bottom:12px">
+            <input type="text" id="exprName" placeholder="Nom de l'expression (ex. Ringo vexée)" maxlength="40" style="flex:1;min-width:0">
+            <button class="btn small primary" id="saveExprBtn2">Mémoriser</button>
+          </div>
+          <div class="saved" id="savedList"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box">
+    <p id="modalMsg">Clic droit ou appui long sur l'image pour l'enregistrer.</p>
+    <div id="modalMedia"></div>
+    <div class="row"><button class="btn small" id="modalClose">Fermer</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+/* ================== Constantes ================== */
+const W = 720, H = 680;
+const BODY = { x: -120, y: 0, size: 1024 };
+const FACE = { x: 158, y: 178 };   // yeux (256×128) — recalés sur le nez et la frange du corps
+const MOUTH = { x: 170, y: 270 };  // lèvres + menton (256×128)
+const VIEWS = {
+  buste:  { s: 1,    fx: 360, fy: 340 },
+  visage: { s: 1.75, fx: 300, fy: 268 },
+  large:  { s: 0.68, fx: 392, fy: 470 },
+};
+const SWATCHES = [
+  ['#14141f', '#e6ff3b'], ['#0d0d0d', '#e5202e'], ['#f3f1e8', '#ff3b7f'],
+  ['#1b2a6b', '#5fd3ff'], ['#3b1e4f', '#ffb000'], ['#1e3d2f', '#e6ff3b'], ['#5a1e1e', '#f3f1e8'],
+];
+const PATTERNS = [
+  ['plain', 'Uni'], ['halftone', 'Trame'], ['rays', 'Rayons'], ['stripes', 'Rayures'], ['none', 'Transparent'],
+];
+const DEFAULT_TALK = ['m031', 'm071', 'm101', 'm111'];
+const STORE_KEY = 'ringo-studio-v2';
+
+const ICON = {
+  eyeOpen: '<svg viewBox="0 0 18 12" width="17" height="12" aria-hidden="true"><path d="M1 6C3.5 1 14.5 1 17 6C14.5 11 3.5 11 1 6Z" fill="currentColor"/><circle cx="9" cy="6" r="2.6" fill="var(--icon-bg, #201d2b)"/></svg>',
+  eyeHalf: '<svg viewBox="0 0 18 12" width="17" height="12" aria-hidden="true"><path d="M1 6.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2.5 6.5C5 10.5 13 10.5 15.5 6.5Z" fill="currentColor"/></svg>',
+  eyeShut: '<svg viewBox="0 0 18 12" width="17" height="12" aria-hidden="true"><path d="M1.5 4.5C5 9.5 13 9.5 16.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  mouthShut: '<svg viewBox="0 0 18 12" width="17" height="12" aria-hidden="true"><path d="M2 6h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  mouthHalf: '<svg viewBox="0 0 18 12" width="17" height="12" aria-hidden="true"><path d="M2 6C5 2.6 13 2.6 16 6C13 9.4 5 9.4 2 6Z" fill="currentColor"/></svg>',
+  mouthOpen: '<svg viewBox="0 0 18 12" width="17" height="12" aria-hidden="true"><ellipse cx="9" cy="6" rx="7" ry="5" fill="currentColor"/></svg>',
+};
+const $ = id => document.getElementById(id);
+const canvas = $('preview'), ctx = canvas.getContext('2d');
+let DATA = null, EYES = [], MOUTHS = [];
+const imgs = {};
+const thumbs = {};
+
+/* ================== État ================== */
+function defaults() {
+  return {
+    eye: 'e000', mouth: 'm000', talkFrames: [...DEFAULT_TALK],
+    bg: { pattern: 'halftone', c1: '#14141f', c2: '#e6ff3b' },
+    view: 'buste', armR: false, autoBlink: true, breath: true,
+    pose: 'b000', layers: [],
+    eOff: { x: 0, y: 0 }, mOff: { x: 0, y: 0 },
+    speaker: 'Ringo', text: "Salut ! Moi, c'est Ringo. Prête pour une nouvelle mission ?",
+    rate: 1, pitch: 1.15, fps: 12, sync: 'auto', showBox: true, typewriter: true, mute: false, voice: '',
+  };
+}
+let S = defaults();
+let saved = [];
+const rt = {
+  eyeNow: null, mouthNow: null,
+  talking: false, looping: false, cursor: 0, chars: [], lastMouthAt: 0, lastTalk: null,
+  boundaryIdx: -1, boundaryLen: 0, speechActive: false, utter: null,
+  blinkSeq: null, nextBlink: 0,
+  revealed: '', boxText: '',
+  rec: null, recChunks: [],
+  dirty: true, t0: performance.now(), mouthMode: 'rest', sub: 'eyes',
+};
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (o.state) S = Object.assign(defaults(), o.state, { bg: Object.assign(defaults().bg, o.state.bg || {}) });
+    if (Array.isArray(o.saved)) saved = o.saved;
+    if (o.v !== 3) {
+      // v3 : le visage est recalé dans le code. Les anciens décalages manuels le décaleraient à nouveau.
+      S.eOff = { x: 0, y: 0 }; S.mOff = { x: 0, y: 0 };
+      saved.forEach(x => { x.eOff = { x: 0, y: 0 }; x.mOff = { x: 0, y: 0 }; });
+      rt.migrated = true;
+    }
+  } catch (e) { /* stockage indisponible */ }
+}
+let saveTimer = null;
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 3, state: S, saved })); } catch (e) {}
+  }, 250);
+}
+
+/* ================== Utilitaires sprites ================== */
+const fam = k => k.slice(0, 3);
+const variant = k => +k.slice(3);
+const has = (group, k) => !!(DATA && DATA[group][k]);
+function families(keys) {
+  const m = new Map();
+  keys.forEach(k => { const f = fam(k); if (!m.has(f)) m.set(f, []); m.get(f).push(k); });
+  return [...m.entries()];
+}
+function variantOr(group, f, v, fallback) {
+  const k = f + v;
+  return has(group, k) ? k : fallback;
+}
+
+/* ================== Fonds ================== */
+function drawBackground(c, w, h, bg, scale = 1) {
+  const { pattern, c1, c2 } = bg;
+  c.clearRect(0, 0, w, h);
+  if (pattern === 'none') return;
+  c.fillStyle = c1; c.fillRect(0, 0, w, h);
+  c.save();
+  if (pattern === 'halftone') {
+    const step = 18 * scale;
+    c.fillStyle = c2;
+    for (let y = 0, r = 0; y < h + step; y += step, r++) {
+      for (let x = (r % 2) * step / 2; x < w + step; x += step) {
+        const t = Math.max(0, (x / w) * 0.7 + (1 - y / h) * 0.55 - 0.35);
+        const rad = Math.min(step * 0.55, t * step * 0.62);
+        if (rad > 0.4) { c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2); c.fill(); }
+      }
+    }
+  } else if (pattern === 'rays') {
+    const cx = w * 0.42, cy = h * 0.42, n = 18, R = Math.hypot(w, h);
+    c.fillStyle = c2; c.globalAlpha = 0.85;
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI * 2, a1 = a0 + Math.PI / n * 0.9;
+      c.beginPath(); c.moveTo(cx, cy);
+      c.lineTo(cx + Math.cos(a0) * R, cy + Math.sin(a0) * R);
+      c.lineTo(cx + Math.cos(a1) * R, cy + Math.sin(a1) * R);
+      c.closePath(); c.fill();
+    }
+    c.globalAlpha = 1;
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, R * 0.6);
+    g.addColorStop(0, c1); g.addColorStop(0.25, c1 + '00'); g.addColorStop(1, c1 + 'cc');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  } else if (pattern === 'stripes') {
+    const band = 46 * scale;
+    c.fillStyle = c2; c.globalAlpha = 0.9;
+    c.translate(w / 2, h / 2); c.rotate(-0.42);
+    const R = Math.hypot(w, h);
+    for (let x = -R; x < R; x += band * 2) c.fillRect(x, -R, band * 0.55, R * 2);
+    c.globalAlpha = 1;
+  }
+  c.restore();
+}
+
+/* ================== Boîte de dialogue ================== */
+function wrapLines(c, text, maxW) {
+  // Renvoie [{ s, start }] : texte de la ligne et index de son premier caractère dans la réplique.
+  // Seuls l'espace et la tabulation coupent : les espaces insécables (« Salut ! ») restent collées.
+  const out = [];
+  let pos = 0;
+  text.split('\n').forEach(par => {
+    let line = '', lineStart = pos, p = pos;
+    par.split(/([ \t]+)/).forEach(t => {
+      if (!t) return;
+      const space = /^[ \t]+$/.test(t);
+      if (space && !line) lineStart = p + t.length;
+      else if (!space && line.trim() && c.measureText((line + t).trimEnd()).width > maxW) {
+        out.push({ s: line.trimEnd(), start: lineStart });
+        line = t; lineStart = p;
+      } else line += t;
+      p += t.length;
+    });
+    out.push({ s: line.trimEnd(), start: lineStart });
+    pos += par.length + 1;
+  });
+  return out;
+}
+function drawDialogue(c) {
+  const text = rt.boxText;
+  const bx = 22, by = H - 178, bw = W - 44, bh = 150;
+  c.save();
+  // ombre colorée décalée
+  c.fillStyle = '#ff3b7f';
+  c.beginPath(); c.moveTo(bx + 14, by + 16); c.lineTo(bx + bw + 4, by + 2); c.lineTo(bx + bw - 6, by + bh + 8); c.lineTo(bx + 4, by + bh + 14); c.closePath(); c.fill();
+  // boîte
+  c.fillStyle = 'rgba(8,8,12,0.94)'; c.strokeStyle = '#f3f1e8'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(bx + 6, by + 8); c.lineTo(bx + bw - 4, by - 6); c.lineTo(bx + bw - 14, by + bh); c.lineTo(bx, by + bh + 6); c.closePath(); c.fill(); c.stroke();
+  // plaque du nom
+  const name = (S.speaker || '').toUpperCase();
+  c.font = '34px Anton, Impact, sans-serif';
+  const nw = Math.max(110, c.measureText(name).width + 40);
+  c.translate(bx + 20, by - 18); c.rotate(-0.06);
+  c.fillStyle = '#e6ff3b'; c.fillRect(6, 6, nw, 44);
+  c.fillStyle = '#f3f1e8';
+  c.beginPath(); c.moveTo(10, 0); c.lineTo(nw, 0); c.lineTo(nw - 10, 44); c.lineTo(0, 44); c.closePath(); c.fill();
+  c.fillStyle = '#0c0b12'; c.textBaseline = 'middle'; c.fillText(name, 20, 24);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  // texte
+  const small = c === ctx && canvas.clientWidth > 0 && canvas.clientWidth < 500;
+  c.font = small ? '600 44px Barlow, system-ui, sans-serif' : '600 31px Barlow, system-ui, sans-serif';
+  c.fillStyle = '#f3f1e8'; c.textBaseline = 'top';
+  // Retours à la ligne calculés sur la réplique complète, puis affichage par pages
+  const full = rt.talking && rt.chars.length ? rt.chars.join('') : text;
+  const n = text.length;
+  const all = wrapLines(c, full, bw - 76).filter(l => l.s);
+  const shown = all.filter(l => l.start < n).map(l => l.s.slice(0, Math.max(0, n - l.start)));
+  const per = small ? 2 : 3;
+  const pages = Math.max(1, Math.ceil(shown.length / per));
+  const last = pages - 1;
+  let page = rt.talking ? last : (rt.page == null ? 0 : Math.min(rt.page, last));
+  rt.pages = rt.talking ? 1 : pages;
+  const lines = shown.slice(page * per, page * per + per);
+  const more = !rt.talking && page < last;
+  lines.forEach((l, i) => c.fillText(l, bx + 32, by + (small ? 30 : 30) + i * (small ? 54 : 38)));
+  // indicateur
+  if (!rt.talking && text && more) {
+    const t = (performance.now() / 380) % 2 < 1 ? 0 : 4;
+    c.fillStyle = '#e6ff3b';
+    c.beginPath(); c.moveTo(bx + bw - 52, by + bh - 30 + t); c.lineTo(bx + bw - 30, by + bh - 30 + t); c.lineTo(bx + bw - 41, by + bh - 16 + t); c.closePath(); c.fill();
+  }
+  c.restore();
+}
+
+/* ================== Rendu ================== */
+function compose(c, opts = {}) {
+  const now = performance.now();
+  drawBackground(c, W, H, S.bg);
+  const v = VIEWS[S.view] || VIEWS.buste;
+  const bob = S.breath && !opts.still ? Math.sin((now - rt.t0) / 900) * 2.2 : 0;
+  c.save();
+  c.setTransform(v.s, 0, 0, v.s, W / 2 - v.fx * v.s, H / 2 - v.fy * v.s + bob);
+  const pose = opts.pose || S.pose;
+  const poseLayer = pose !== 'b000' ? S.layers.find(l => l.id === pose && l.kind === 'pose') : null;
+  const overlays = S.layers.filter(l => l.kind === 'overlay' && l.visible && layerImgs[l.id]);
+  overlays.filter(l => l.depth === 'back').forEach(l => drawLayer(c, l));
+  if (poseLayer && layerImgs[poseLayer.id]) drawLayer(c, poseLayer);
+  else if (imgs.b000) c.drawImage(imgs.b000, BODY.x, BODY.y, BODY.size, BODY.size);
+  if (S.armR && imgs.a010) c.drawImage(imgs.a010, BODY.x, BODY.y, BODY.size, BODY.size);
+  overlays.filter(l => l.depth === 'body').forEach(l => drawLayer(c, l));
+  // Ordre du visage : menton, puis yeux par-dessus (le menton est opaque et masquait le bas des yeux), puis bouche
+  if (imgs.chin) c.drawImage(imgs.chin, MOUTH.x + S.mOff.x, MOUTH.y + S.mOff.y, 256, 128);
+  const pv = opts.still ? null : rt.preview;
+  const ek = opts.eye || (pv && pv.eye) || rt.eyeNow || S.eye;
+  if (imgs[ek]) c.drawImage(imgs[ek], FACE.x + S.eOff.x, FACE.y + S.eOff.y, 256, 128);
+  const mk = opts.mouth || (pv && pv.mouth) || rt.mouthNow || S.mouth;
+  if (imgs[mk]) c.drawImage(imgs[mk], MOUTH.x + S.mOff.x, MOUTH.y + S.mOff.y, 256, 128);
+  overlays.filter(l => l.depth === 'front').forEach(l => drawLayer(c, l));
+  c.restore();
+  if (S.showBox && rt.boxText && !opts.noBox) drawDialogue(c);
+}
+
+/* ================== Calques importés ================== */
+const layerImgs = {};
+function drawLayer(c, l) {
+  const im = layerImgs[l.id]; if (!im) return;
+  const base = BODY.size / Math.max(im.naturalWidth, im.naturalHeight);
+  const s = base * (l.scale || 1);
+  const w = im.naturalWidth * s, h = im.naturalHeight * s;
+  c.save();
+  c.translate(BODY.x + (l.x || 0) + (l.flip ? w : 0), BODY.y + (l.y || 0));
+  if (l.flip) c.scale(-1, 1);
+  c.drawImage(im, 0, 0, w, h);
+  c.restore();
+}
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('ringo-studio', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('layers');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = (mode, fn) => open().then(db => new Promise((res, rej) => {
+    const t = db.transaction('layers', mode); const st = t.objectStore('layers');
+    const q = fn(st); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
+  }));
+  return {
+    put: (k, v) => tx('readwrite', st => st.put(v, k)),
+    get: k => tx('readonly', st => st.get(k)),
+    del: k => tx('readwrite', st => st.delete(k)),
+  };
+})();
+function blobToImage(blob) {
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(blob); });
+}
+let importKind = 'overlay';
+async function importFiles(files) {
+  const list = [...files].filter(f => f.type.startsWith('image/'));
+  if (!list.length) { setStatus('Choisis des images (PNG ou WebP de préférence).', 'err'); return; }
+  let ok = 0, persisted = true;
+  for (const f of list) {
+    try {
+      const im = await blobToImage(f);
+      const id = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      layerImgs[id] = im;
+      const name = f.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Calque';
+      S.layers.push({ id, name, kind: importKind, visible: true, x: 0, y: 0, scale: 1, flip: false, depth: 'body' });
+      if (importKind === 'pose') S.pose = id;
+      try { await idb.put(id, f); } catch (e) { persisted = false; }
+      ok++;
+    } catch (e) { /* image illisible */ }
+  }
+  renderPoses(); renderLayers(); rt.dirty = true; persist();
+  if (!ok) setStatus('Ces fichiers n’ont pas pu être lus comme images.', 'err');
+  else setStatus(`${ok} ${importKind === 'pose' ? 'pose(s)' : 'calque(s)'} importé(s)` + (persisted ? '.' : ' (non conservés après rechargement : stockage du navigateur indisponible).'), persisted ? 'ok' : 'err');
+}
+async function restoreLayers() {
+  const keep = [];
+  for (const l of S.layers) {
+    try {
+      const blob = await idb.get(l.id);
+      if (blob) { layerImgs[l.id] = await blobToImage(blob); keep.push(l); }
+    } catch (e) { /* stockage indisponible */ }
+  }
+  S.layers = keep;
+  if (S.pose !== 'b000' && !keep.some(l => l.id === S.pose)) S.pose = 'b000';
+}
+function removeLayer(id) {
+  S.layers = S.layers.filter(l => l.id !== id);
+  delete layerImgs[id];
+  if (S.pose === id) S.pose = 'b000';
+  idb.del(id).catch(() => {});
+  renderPoses(); renderLayers(); rt.dirty = true; persist();
+}
+function renderPoses() {
+  const box = $('poseSeg'); box.innerHTML = '';
+  const poses = [{ id: 'b000', name: 'Pose d’origine' }, ...S.layers.filter(l => l.kind === 'pose')];
+  poses.forEach(p => {
+    const b = document.createElement('button'); b.className = 'chip';
+    b.setAttribute('aria-pressed', String(S.pose === p.id));
+    const s = document.createElement('span'); s.textContent = p.name; b.appendChild(s);
+    b.onclick = () => { S.pose = p.id; renderPoses(); rt.dirty = true; persist(); };
+    box.appendChild(b);
+  });
+}
+function layerField(label, min, max, step, val, set) {
+  const f = document.createElement('div'); f.className = 'field';
+  const sp = document.createElement('span'); sp.textContent = label;
+  const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = val;
+  r.setAttribute('aria-label', label);
+  const o = document.createElement('output'); o.textContent = step < 1 ? (+val).toFixed(2) : val;
+  r.oninput = () => { set(+r.value); o.textContent = step < 1 ? (+r.value).toFixed(2) : r.value; rt.dirty = true; persist(); };
+  f.append(sp, r, o); return f;
+}
+function renderLayers() {
+  const box = $('layerList'); box.innerHTML = '';
+  S.layers.forEach(l => {
+    const d = document.createElement('div'); d.className = 'layer';
+    const head = document.createElement('div'); head.className = 'layer-head';
+    const img = document.createElement('img'); img.alt = ''; if (layerImgs[l.id]) img.src = layerImgs[l.id].src;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = (l.kind === 'pose' ? 'Pose · ' : '') + l.name; nm.title = l.name;
+    head.append(img, nm);
+    if (l.kind === 'overlay') {
+      const vis = document.createElement('label'); vis.className = 'check'; vis.style.margin = '0';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = l.visible;
+      cb.onchange = () => { l.visible = cb.checked; rt.dirty = true; persist(); };
+      vis.append(cb, ' Visible'); head.appendChild(vis);
+    }
+    const del = document.createElement('button'); del.className = 'btn small'; del.textContent = 'Retirer';
+    del.onclick = () => {
+      if (del.dataset.armed) return removeLayer(l.id);
+      del.dataset.armed = '1'; del.textContent = 'Confirmer'; del.classList.add('hot');
+      setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Retirer'; del.classList.remove('hot'); } }, 2500);
+    };
+    head.appendChild(del);
+    d.appendChild(head);
+    d.appendChild(layerField('Gauche/droite', -400, 400, 1, l.x, v => l.x = v));
+    d.appendChild(layerField('Haut/bas', -400, 400, 1, l.y, v => l.y = v));
+    d.appendChild(layerField('Taille', 0.3, 2, 0.01, l.scale, v => l.scale = v));
+    const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '0';
+    const fl = document.createElement('label'); fl.className = 'check'; fl.style.margin = '0';
+    const fcb = document.createElement('input'); fcb.type = 'checkbox'; fcb.checked = !!l.flip;
+    fcb.onchange = () => { l.flip = fcb.checked; rt.dirty = true; persist(); };
+    fl.append(fcb, ' Miroir'); row.appendChild(fl);
+    if (l.kind === 'overlay') {
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Profondeur du calque');
+      [['back', 'Derrière le corps'], ['body', 'Sur le corps, sous le visage'], ['front', 'Devant le visage']].forEach(([v, t]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o);
+      });
+      sel.value = l.depth || 'body';
+      sel.onchange = () => { l.depth = sel.value; rt.dirty = true; persist(); };
+      row.appendChild(sel);
+    }
+    d.appendChild(row);
+    box.appendChild(d);
+  });
+}
+
+/* ================== Clignement ================== */
+function scheduleBlink(now) { rt.nextBlink = now + 2200 + Math.random() * 3600; }
+function startBlink() {
+  const f = fam(S.eye), v = variant(S.eye);
+  if (v === 2) return;
+  const half = variantOr('eyes', f, 1, null), closed = variantOr('eyes', f, 2, null);
+  if (!closed && !half) return;
+  const seq = [half || closed, closed || half, closed || half, half || closed].filter(Boolean);
+  rt.blinkSeq = { frames: seq, i: 0, at: performance.now() };
+}
+function stepBlink(now) {
+  if (rt.blinkSeq) {
+    const b = rt.blinkSeq;
+    const idx = Math.floor((now - b.at) / 55);
+    if (idx >= b.frames.length) { rt.blinkSeq = null; rt.eyeNow = null; scheduleBlink(now); }
+    else rt.eyeNow = b.frames[idx];
+    rt.dirty = true;
+  } else if (S.autoBlink && now >= rt.nextBlink) {
+    if (Math.random() < 0.18) { startBlink(); const b = rt.blinkSeq; if (b) b.frames = b.frames.concat(b.frames); }
+    else startBlink();
+    if (!rt.blinkSeq) scheduleBlink(now);
+  }
+}
+
+/* ================== Synchro labiale ================== */
+function levelOf(ch) {
+  if (!ch) return 0;
+  const n = ch.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  if (/[aeiouy]/.test(n)) return 2;
+  if (/[mbp]/.test(n)) return 0;
+  if (/[a-z0-9]/.test(n)) return 1;
+  if (/\p{L}/u.test(ch)) return 1;
+  return 0;
+}
+function mouthForLevel(level) {
+  if (S.sync === 'manual') {
+    const frames = S.talkFrames.filter(k => has('mouths', k));
+    if (!frames.length || level === 0) return S.mouth;
+    let n;
+    do { n = frames[Math.floor(Math.random() * frames.length)]; } while (frames.length > 1 && n === rt.lastTalk);
+    rt.lastTalk = n; return n;
+  }
+  const f = fam(S.mouth);
+  if (level === 0) return S.mouth;
+  return variantOr('mouths', f, level, variantOr('mouths', f, 3 - level, S.mouth));
+}
+const CPS = 13.5; // caractères par seconde à débit 1
+function stepTalk(now, dt) {
+  if (rt.looping && !rt.talking) {
+    if (now - rt.lastMouthAt >= 1000 / S.fps) {
+      const r = Math.random();
+      rt.mouthNow = mouthForLevel(r < 0.22 ? 0 : r < 0.6 ? 1 : 2);
+      rt.lastMouthAt = now; rt.dirty = true;
+    }
+    return;
+  }
+  if (!rt.talking) return;
+  let p = rt.cursor + dt / 1000 * CPS * S.rate;
+  if (rt.speechActive && rt.boundaryIdx >= 0) p = Math.min(p, rt.boundaryIdx + rt.boundaryLen + 1.5);
+  rt.cursor = Math.min(p, rt.chars.length);
+  const i = Math.floor(rt.cursor);
+  const revealed = rt.chars.slice(0, Math.ceil(rt.cursor)).join('');
+  if (S.typewriter && revealed !== rt.boxText) { rt.boxText = revealed; rt.dirty = true; }
+  if (now - rt.lastMouthAt >= 1000 / S.fps) {
+    rt.mouthNow = mouthForLevel(levelOf(rt.chars[i]));
+    rt.lastMouthAt = now; rt.dirty = true;
+  }
+  if (!rt.speechActive && rt.cursor >= rt.chars.length) finishTalk();
+}
+
+function speechAvailable() { return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function'; }
+function startTalk() {
+  const text = ($('text').value || '').trim();
+  if (!text) { setStatus('Écris une réplique dans l’onglet Réplique.', 'err'); selectTab('line'); $('text').focus(); return false; }
+  stopTalk(true);
+  S.text = text; persist();
+  rt.chars = [...text]; rt.cursor = 0; rt.boundaryIdx = -1; rt.boundaryLen = 0;
+  rt.boxText = S.typewriter ? '' : text;
+  rt.talking = true; rt.lastMouthAt = 0; rt.page = 0;
+  setLive(true);
+  if (!S.mute && speechAvailable()) {
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const voice = speechSynthesis.getVoices().find(v => v.voiceURI === S.voice);
+      if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'fr-FR';
+      u.rate = S.rate; u.pitch = S.pitch;
+      u.onstart = () => { rt.speechActive = true; rt.cursor = 0; };
+      u.onboundary = e => {
+        if (typeof e.charIndex !== 'number') return;
+        rt.boundaryIdx = e.charIndex;
+        rt.boundaryLen = e.charLength || (text.slice(e.charIndex).match(/^\S+/) || [''])[0].length;
+        if (rt.cursor < e.charIndex) rt.cursor = e.charIndex;
+      };
+      u.onend = u.onerror = () => { if (rt.utter === u) { rt.speechActive = false; rt.cursor = rt.chars.length; finishTalk(); } };
+      rt.utter = u; rt.speechActive = true;
+      speechSynthesis.speak(u);
+      setStatus(`${S.speaker || 'Ringo'} parle…`);
+    } catch (e) { rt.speechActive = false; setStatus('Synthèse vocale indisponible : animation sans son.'); }
+  } else {
+    rt.speechActive = false;
+    setStatus(S.mute ? 'Animation sans son.' : 'Ce navigateur ne lit pas le texte à voix haute : animation sans son.');
+  }
+  updateButtons();
+  return true;
+}
+function finishTalk() {
+  rt.page = Infinity; // reste sur la dernière page, comme dans un visual novel
+  rt.talking = false; rt.speechActive = false; rt.utter = null;
+  rt.boxText = rt.chars.join('');
+  rt.mouthNow = null; rt.dirty = true;
+  if (!rt.looping) setLive(false);
+  if (rt.rec && rt.rec.state === 'recording') setTimeout(() => stopRecording(), 700);
+  else setStatus('');
+  updateButtons();
+}
+function stopTalk(silent) {
+  if (speechAvailable()) try { speechSynthesis.cancel(); } catch (e) {}
+  rt.utter = null; rt.speechActive = false;
+  if (rt.talking) { rt.talking = false; rt.boxText = rt.chars.join(''); rt.page = Infinity; }
+  rt.mouthNow = null; rt.dirty = true;
+  if (!rt.looping) setLive(false);
+  if (!silent) setStatus('');
+  updateButtons();
+}
+
+/* ================== Boucle d'animation ================== */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - last); last = now;
+  stepBlink(now);
+  stepTalk(now, dt);
+  canvas.style.cursor = !rt.talking && rt.pages > 1 ? 'pointer' : '';
+  if (S.breath || rt.dirty || (S.showBox && rt.boxText && !rt.talking)) { compose(ctx); rt.dirty = false; }
+  requestAnimationFrame(frame);
+}
+
+/* ================== Interface ================== */
+function setStatus(msg, kind) { const s = $('status'); s.textContent = msg; s.className = 'status' + (kind ? ' ' + kind : ''); }
+function setLive(on) { const l = $('live'); l.hidden = !on && !(rt.rec && rt.rec.state === 'recording'); }
+function updateButtons() {
+  const sp = $('speakBtn');
+  sp.textContent = rt.talking ? 'Stop' : 'Parler';
+  sp.classList.toggle('hot', rt.talking); sp.classList.toggle('primary', !rt.talking);
+  const lb = $('loopBtn');
+  lb.textContent = rt.looping ? 'Arrêter' : 'Boucle';
+  lb.classList.toggle('hot', rt.looping);
+  const rb = $('recBtn');
+  const recording = rt.rec && rt.rec.state === 'recording';
+  rb.textContent = recording ? 'Arrêter rec' : 'Vidéo';
+  rb.classList.toggle('hot', !!recording);
+  $('live').classList.toggle('rec', !!recording);
+  $('live').textContent = recording ? '● Enregistrement' : 'En scène';
+}
+
+function eyeFamilyCard(f, keys) {
+  const sel = fam(S.eye) === f;
+  const d = document.createElement('div');
+  d.className = 'fam' + (sel ? ' sel' : '');
+  const main = keys.includes(f + '0') ? f + '0' : keys[0];
+  const b = document.createElement('button');
+  b.className = 'thumb'; b.title = 'Famille ' + f;
+  b.setAttribute('aria-label', 'Yeux ' + f);
+  b.innerHTML = `<img alt="" src="${thumbs[sel ? S.eye : main] || DATA.eyes[sel ? S.eye : main]}">`;
+  b.onclick = () => setEye(sel && keys.includes(S.eye) ? S.eye : main);
+  hoverPreview(b, () => ({ eye: sel && keys.includes(S.eye) ? S.eye : main }));
+  d.appendChild(b);
+  const meta = document.createElement('div'); meta.className = 'meta';
+  meta.innerHTML = `<span class="id">${f.toUpperCase()}</span>`;
+  const vars = document.createElement('div'); vars.className = 'vars';
+  [ICON.eyeOpen, ICON.eyeHalf, ICON.eyeShut].forEach((lab, i) => {
+    const k = f + i, ok = keys.includes(k);
+    const v = document.createElement('button'); v.className = 'var'; v.innerHTML = lab;
+    v.disabled = !ok; v.setAttribute('aria-pressed', String(S.eye === k));
+    v.title = ['Ouvert', 'Mi-clos', 'Fermé'][i];
+    if (ok) v.onclick = () => setEye(k);
+    vars.appendChild(v);
+  });
+  meta.appendChild(vars); d.appendChild(meta);
+  return d;
+}
+function hoverPreview(el, get) {
+  if (!matchMedia('(hover: hover)').matches) return;
+  el.addEventListener('mouseenter', () => { rt.preview = get(); rt.dirty = true; });
+  el.addEventListener('mouseleave', () => { rt.preview = null; rt.dirty = true; });
+  el.addEventListener('click', () => { rt.preview = null; });
+}
+function renderEyes() {
+  const g = $('gridEyes'); g.innerHTML = '';
+  families(EYES).forEach(([f, keys]) => g.appendChild(eyeFamilyCard(f, keys)));
+}
+function mouthCard(f, keys) {
+  const d = document.createElement('div');
+  const restHere = fam(S.mouth) === f;
+  const talkHere = keys.some(k => S.talkFrames.includes(k));
+  d.className = 'fam' + (rt.mouthMode === 'rest' && restHere ? ' sel' : '') + (talkHere ? ' talk' : '');
+  const shown = rt.mouthMode === 'rest' && restHere ? S.mouth : (keys.includes(f + '1') ? f + '1' : keys[0]);
+  const b = document.createElement('button');
+  b.className = 'thumb'; b.setAttribute('aria-label', 'Bouche ' + f);
+  b.innerHTML = `<img alt="" src="${thumbs[shown] || DATA.mouths[shown]}">`;
+  b.onclick = () => {
+    if (rt.mouthMode === 'rest') setMouth(restHere ? S.mouth : (keys.includes(f + '0') ? f + '0' : keys[0]));
+    else toggleTalk(shown);
+  };
+  hoverPreview(b, () => ({ mouth: shown }));
+  d.appendChild(b);
+  const meta = document.createElement('div'); meta.className = 'meta';
+  const lab = document.createElement('span'); lab.className = 'id'; lab.textContent = f.toUpperCase();
+  if (restHere) { const bd = document.createElement('span'); bd.className = 'badge rest on-thumb'; bd.textContent = 'repos'; d.appendChild(bd); }
+  meta.appendChild(lab);
+  const vars = document.createElement('div'); vars.className = 'vars';
+  [ICON.mouthShut, ICON.mouthHalf, ICON.mouthOpen].forEach((l, i) => {
+    const k = f + i, ok = keys.includes(k);
+    const v = document.createElement('button'); v.className = 'var'; v.innerHTML = l;
+    v.title = ['Fermée', 'Entrouverte', 'Ouverte'][i];
+    v.disabled = !ok;
+    const pressed = rt.mouthMode === 'rest' ? S.mouth === k : S.talkFrames.includes(k);
+    v.setAttribute('aria-pressed', String(pressed));
+    if (rt.mouthMode === 'talk' && pressed) { v.style.background = 'var(--rose)'; v.style.borderColor = 'var(--rose)'; v.style.color = '#fff'; }
+    if (ok) v.onclick = () => rt.mouthMode === 'rest' ? setMouth(k) : toggleTalk(k);
+    vars.appendChild(v);
+  });
+  meta.appendChild(vars); d.appendChild(meta);
+  return d;
+}
+function renderMouths() {
+  const g = $('gridMouth'); g.innerHTML = '';
+  families(MOUTHS).forEach(([f, keys]) => g.appendChild(mouthCard(f, keys)));
+  $('modeRest').setAttribute('aria-pressed', String(rt.mouthMode === 'rest'));
+  $('modeTalk').setAttribute('aria-pressed', String(rt.mouthMode === 'talk'));
+  $('mouthHint').textContent = rt.mouthMode === 'rest'
+    ? 'Choisis la bouche au repos. En synchro auto, Ringo parle avec les trois états (fermée, entrouverte, ouverte) de cette famille.'
+    : 'Coche plusieurs bouches : elles alternent pendant la parole quand la synchro est réglée sur « Mes frames de parole ».';
+  $('nTalk').textContent = S.talkFrames.length;
+}
+function setEye(k) { S.eye = k; rt.blinkSeq = null; rt.eyeNow = null; scheduleBlink(performance.now()); rt.dirty = true; renderEyes(); persist(); }
+function setMouth(k) { S.mouth = k; rt.dirty = true; renderMouths(); persist(); }
+function toggleTalk(k) {
+  const i = S.talkFrames.indexOf(k);
+  if (i >= 0) S.talkFrames.splice(i, 1); else S.talkFrames.push(k);
+  renderMouths(); persist();
+}
+
+function renderBg() {
+  const box = $('pats'); box.innerHTML = '';
+  PATTERNS.forEach(([id, name]) => {
+    const b = document.createElement('button'); b.className = 'pat';
+    b.setAttribute('aria-pressed', String(S.bg.pattern === id));
+    const c = document.createElement('canvas'); c.width = 120; c.height = 80;
+    const cc = c.getContext('2d');
+    if (id === 'none') c.classList.add('checker');
+    drawBackground(cc, 120, 80, Object.assign({}, S.bg, { pattern: id }), 0.35);
+    const s = document.createElement('span'); s.textContent = name;
+    b.append(c, s);
+    b.onclick = () => { S.bg.pattern = id; afterBg(); };
+    box.appendChild(b);
+  });
+  const sw = $('swatches'); sw.innerHTML = '';
+  SWATCHES.forEach(([a, z]) => {
+    const b = document.createElement('button'); b.className = 'sw';
+    b.style.background = `linear-gradient(135deg, ${a} 50%, ${z} 50%)`;
+    b.title = `${a} / ${z}`; b.setAttribute('aria-label', `Couleurs ${a} et ${z}`);
+    b.setAttribute('aria-pressed', String(S.bg.c1 === a && S.bg.c2 === z));
+    b.onclick = () => { S.bg.c1 = a; S.bg.c2 = z; afterBg(); };
+    sw.appendChild(b);
+  });
+  $('c1').value = S.bg.c1; $('c2').value = S.bg.c2;
+  $('frame').querySelector('canvas').classList.toggle('checker', S.bg.pattern === 'none');
+}
+function afterBg() { renderBg(); rt.dirty = true; persist(); }
+
+function selectTab(name) {
+  ['face', 'line', 'scene', 'saved'].forEach(t => {
+    $('t-' + t).setAttribute('aria-selected', String(t === name));
+    $('p-' + t).hidden = t !== name;
+  });
+  try { sessionStorage.setItem('ringo-tab', name); } catch (e) {}
+}
+function setSub(sub) {
+  rt.sub = sub;
+  $('subEyes').setAttribute('aria-pressed', String(sub === 'eyes'));
+  $('subMouth').setAttribute('aria-pressed', String(sub === 'mouth'));
+  $('eyesPane').hidden = sub !== 'eyes';
+  $('mouthPane').hidden = sub !== 'mouth';
+}
+
+/* ================== Hasard ================== */
+function randomize() {
+  const ef = families(EYES), mf = families(MOUTHS);
+  const [f1, k1] = ef[Math.floor(Math.random() * ef.length)];
+  const [f2, k2] = mf[Math.floor(Math.random() * mf.length)];
+  S.eye = k1.includes(f1 + '0') ? f1 + '0' : k1[0];
+  S.mouth = k2.includes(f2 + '0') ? f2 + '0' : k2[0];
+  rt.dirty = true; renderEyes(); renderMouths(); persist();
+  setStatus(`Yeux ${S.eye.toUpperCase()} · bouche ${S.mouth.toUpperCase()}`);
+}
+
+/* ================== Expressions mémorisées ================== */
+function snapshotThumb() {
+  const c = document.createElement('canvas'); c.width = W / 4; c.height = H / 4;
+  const cc = c.getContext('2d');
+  const full = document.createElement('canvas'); full.width = W; full.height = H;
+  compose(full.getContext('2d'), { still: true, noBox: true, eye: S.eye, mouth: S.mouth });
+  cc.drawImage(full, 0, 0, c.width, c.height);
+  return c.toDataURL('image/webp', 0.8);
+}
+function saveExpression() {
+  const name = ($('exprName').value || '').trim() || `Expression ${saved.length + 1}`;
+  const shown = S.layers.filter(l => l.kind === 'overlay' && l.visible).map(l => l.id);
+  saved.unshift({ name, eye: S.eye, mouth: S.mouth, eOff: { ...S.eOff }, mOff: { ...S.mOff }, armR: S.armR, pose: S.pose, shown, thumb: snapshotThumb() });
+  saved = saved.slice(0, 40);
+  $('exprName').value = '';
+  renderSaved(); persist();
+  setStatus(`« ${name} » mémorisée.`, 'ok');
+}
+function renderSaved() {
+  const box = $('savedList'); box.innerHTML = '';
+  if (!saved.length) {
+    const e = document.createElement('div'); e.className = 'empty';
+    e.textContent = 'Aucune expression pour l’instant. Compose un visage puis appuie sur « Mémoriser » pour le retrouver ici en un clic.';
+    box.appendChild(e); return;
+  }
+  saved.forEach((x, i) => {
+    const c = document.createElement('div'); c.className = 'card';
+    const img = document.createElement('img'); img.alt = ''; img.src = x.thumb;
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = x.name; nm.title = x.name;
+    const row = document.createElement('div'); row.className = 'row';
+    const use = document.createElement('button'); use.className = 'btn small primary'; use.textContent = 'Appliquer';
+    use.onclick = () => {
+      Object.assign(S, { eye: x.eye, mouth: x.mouth, eOff: { ...x.eOff }, mOff: { ...x.mOff }, armR: !!x.armR });
+      if (x.pose) S.pose = (x.pose === 'b000' || S.layers.some(l => l.id === x.pose)) ? x.pose : 'b000';
+      if (Array.isArray(x.shown)) S.layers.forEach(l => { if (l.kind === 'overlay') l.visible = x.shown.includes(l.id); });
+      syncControls(); renderEyes(); renderMouths(); rt.dirty = true; persist();
+      setStatus(`« ${x.name} » appliquée.`, 'ok');
+    };
+    const del = document.createElement('button'); del.className = 'btn small'; del.textContent = 'Retirer';
+    del.onclick = () => {
+      if (del.dataset.armed) { saved.splice(i, 1); renderSaved(); persist(); return; }
+      del.dataset.armed = '1'; del.textContent = 'Confirmer'; del.classList.add('hot');
+      setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Retirer'; del.classList.remove('hot'); } }, 2500);
+    };
+    row.append(use, del);
+    c.append(img, nm, row); box.appendChild(c);
+  });
+}
+
+/* ================== Exports ================== */
+let downloads = null;
+async function offerFile(filename, blob, kind) {
+  if (downloads) {
+    try {
+      const r = await downloads.save({ filename, data: blob });
+      if (r.status === 'saved') setStatus(`${filename} enregistré.`, 'ok');
+      return;
+    } catch (e) {
+      if (e && e.code === 'declined') { setStatus('Enregistrement annulé.'); return; }
+      if (e && e.code === 'rate_limited') { setStatus('Une demande d’enregistrement est déjà ouverte. Réessaie dans un instant.', 'err'); return; }
+    }
+  }
+  if (!(window.claude && window.claude.use)) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setStatus(filename + ' téléchargé.', 'ok'); return;
+  }
+  // Secours : afficher le fichier pour un enregistrement manuel
+  const url = URL.createObjectURL(blob);
+  const media = $('modalMedia'); media.innerHTML = '';
+  const el = document.createElement(kind === 'video' ? 'video' : 'img');
+  el.src = url;
+  if (kind === 'video') { el.controls = true; el.loop = true; el.playsInline = true; }
+  else el.alt = 'Portrait exporté';
+  media.appendChild(el);
+  $('modalMsg').textContent = kind === 'video'
+    ? 'Clic droit ou appui long sur la vidéo, puis « Enregistrer la vidéo ».'
+    : 'Clic droit ou appui long sur l’image, puis « Enregistrer l’image ».';
+  $('modal').hidden = false;
+}
+function exportPng() {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  compose(c.getContext('2d'), { still: true, eye: rt.eyeNow || S.eye, mouth: rt.mouthNow || S.mouth });
+  c.toBlob(b => b && offerFile(`ringo-${S.eye}-${S.mouth}.png`, b, 'image'), 'image/png');
+}
+function pickMime() {
+  if (typeof MediaRecorder === 'undefined') return null;
+  for (const m of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']) {
+    if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+  }
+  return null;
+}
+function startRecording() {
+  const mime = pickMime();
+  if (!mime || !canvas.captureStream) { setStatus('Ce navigateur ne sait pas enregistrer de vidéo depuis la page.', 'err'); return; }
+  const stream = canvas.captureStream(30);
+  rt.recChunks = [];
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5e6 });
+  rec.ondataavailable = e => e.data.size && rt.recChunks.push(e.data);
+  rec.onstop = () => {
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(rt.recChunks, { type: mime.split(';')[0] });
+    rt.rec = null; updateButtons(); setLive(rt.talking || rt.looping);
+    offerFile(`ringo-replique.${ext}`, blob, 'video');
+  };
+  rt.rec = rec; rec.start(200);
+  updateButtons(); setLive(true);
+  if (!startTalk()) { stopRecording(); return; }
+  setStatus('Enregistrement de la réplique… (la voix n’est pas capturée, seulement l’image)');
+}
+function stopRecording() { if (rt.rec && rt.rec.state === 'recording') rt.rec.stop(); }
+
+/* ================== Contrôles ================== */
+function bindRange(id, get, set, fmt = v => v) {
+  const el = $(id), out = $(id + 'V') || $(id + 'v');
+  el.value = get(); if (out) out.textContent = fmt(get());
+  el.oninput = () => { set(+el.value); if (out) out.textContent = fmt(+el.value); rt.dirty = true; persist(); };
+}
+function syncControls() {
+  $('armR').checked = S.armR; $('autoBlink').checked = S.autoBlink; $('breath').checked = S.breath;
+  $('showBox').checked = S.showBox; $('typewriter').checked = S.typewriter; $('mute').checked = S.mute;
+  $('speaker').value = S.speaker; $('text').value = S.text;
+  [['eX', S.eOff.x], ['eY', S.eOff.y], ['mX', S.mOff.x], ['mY', S.mOff.y]].forEach(([id, v]) => { $(id).value = v; $(id + 'v').textContent = v; });
+  $('rate').value = S.rate; $('rateV').textContent = (+S.rate).toFixed(2);
+  $('pitch').value = S.pitch; $('pitchV').textContent = (+S.pitch).toFixed(2);
+  $('fps').value = S.fps; $('fpsV').textContent = S.fps;
+  document.querySelectorAll('#viewSeg .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
+  document.querySelectorAll('#syncSeg .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sync === S.sync)));
+  renderBg(); renderPoses(); renderLayers();
+}
+function populateVoices() {
+  if (!speechAvailable()) { $('voice').disabled = true; return; }
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return;
+  const sel = $('voice');
+  const fr = voices.filter(v => /^fr/i.test(v.lang)), other = voices.filter(v => !/^fr/i.test(v.lang));
+  sel.innerHTML = '<option value="">Voix par défaut (français)</option>';
+  const addGroup = (label, list) => {
+    if (!list.length) return;
+    const g = document.createElement('optgroup'); g.label = label;
+    list.forEach(v => { const o = document.createElement('option'); o.value = v.voiceURI; o.textContent = `${v.name} (${v.lang})`; g.appendChild(o); });
+    sel.appendChild(g);
+  };
+  addGroup('Français', fr); addGroup('Autres langues', other);
+  sel.value = voices.some(v => v.voiceURI === S.voice) ? S.voice : '';
+}
+
+function bind() {
+  ['face', 'line', 'scene', 'saved'].forEach(t => $('t-' + t).onclick = () => selectTab(t));
+  $('subEyes').onclick = () => setSub('eyes');
+  $('subMouth').onclick = () => setSub('mouth');
+  $('modeRest').onclick = () => { rt.mouthMode = 'rest'; renderMouths(); };
+  $('modeTalk').onclick = () => { rt.mouthMode = 'talk'; renderMouths(); };
+
+  const talkToggle = () => rt.talking ? stopTalk() : startTalk();
+  $('speakBtn').onclick = talkToggle;
+  $('speakBtn2').onclick = () => startTalk();
+  $('stopBtn').onclick = () => { stopTalk(); if (rt.looping) { rt.looping = false; setLive(false); updateButtons(); } };
+  $('loopBtn').onclick = () => { rt.looping = !rt.looping; if (!rt.looping) { rt.mouthNow = null; rt.dirty = true; } setLive(rt.looping || rt.talking); updateButtons(); };
+  $('blinkBtn').onclick = () => startBlink();
+  $('randBtn').onclick = randomize;
+  $('pngBtn').onclick = exportPng;
+  $('recBtn').onclick = () => (rt.rec && rt.rec.state === 'recording') ? (stopTalk(true), stopRecording()) : startRecording();
+  $('saveExprBtn').onclick = () => { saveExpression(); };
+  $('saveExprBtn2').onclick = saveExpression;
+  $('exprName').addEventListener('keydown', e => { if (e.key === 'Enter') saveExpression(); });
+  $('resetBtn').onclick = () => {
+    const b = $('resetBtn');
+    if (!b.dataset.armed) {
+      b.dataset.armed = '1'; b.textContent = 'Confirmer ?'; b.classList.add('hot');
+      setTimeout(() => { delete b.dataset.armed; b.textContent = 'Réinitialiser'; b.classList.remove('hot'); }, 2500);
+      return;
+    }
+    delete b.dataset.armed; b.textContent = 'Réinitialiser'; b.classList.remove('hot');
+    stopTalk(true); rt.looping = false;
+    S = defaults(); rt.boxText = S.text;
+    syncControls(); renderEyes(); renderMouths(); populateVoices(); rt.dirty = true; persist(); updateButtons();
+    setStatus('Réglages réinitialisés (les expressions mémorisées sont conservées).', 'ok');
+  };
+  const nextPage = () => {
+    if (rt.talking || !rt.pages || rt.pages < 2) return false;
+    const cur = Math.min(rt.page || 0, rt.pages - 1);
+    rt.page = (cur + 1) % rt.pages; rt.dirty = true;
+    setStatus(rt.page === 0 ? 'Retour au début de la réplique.' : `Page ${rt.page + 1} / ${rt.pages}`);
+    return true;
+  };
+  canvas.addEventListener('click', nextPage);
+  rt.nextPage = nextPage;
+  $('modalClose').onclick = () => { $('modal').hidden = true; $('modalMedia').innerHTML = ''; };
+  $('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modalClose').click(); });
+
+  $('armR').onchange = e => { S.armR = e.target.checked; rt.dirty = true; persist(); };
+  $('recenter').onclick = () => { S.eOff = { x: 0, y: 0 }; S.mOff = { x: 0, y: 0 }; syncControls(); rt.dirty = true; persist(); setStatus('Visage recalé.', 'ok'); };
+  document.querySelectorAll('#importKind .chip').forEach(b => b.onclick = () => {
+    importKind = b.dataset.kind;
+    document.querySelectorAll('#importKind .chip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  });
+  $('importFile').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
+  const fr = $('frame');
+  fr.addEventListener('dragover', e => { e.preventDefault(); fr.classList.add('drop'); });
+  fr.addEventListener('dragleave', () => fr.classList.remove('drop'));
+  fr.addEventListener('drop', e => { e.preventDefault(); fr.classList.remove('drop'); if (e.dataTransfer && e.dataTransfer.files.length) importFiles(e.dataTransfer.files); });
+  $('autoBlink').onchange = e => { S.autoBlink = e.target.checked; scheduleBlink(performance.now()); persist(); };
+  $('breath').onchange = e => { S.breath = e.target.checked; rt.dirty = true; persist(); };
+  $('showBox').onchange = e => { S.showBox = e.target.checked; rt.dirty = true; persist(); };
+  $('typewriter').onchange = e => { S.typewriter = e.target.checked; persist(); };
+  $('mute').onchange = e => { S.mute = e.target.checked; persist(); };
+  $('speaker').oninput = e => { S.speaker = e.target.value; rt.dirty = true; persist(); };
+  $('text').oninput = e => { S.text = e.target.value; if (!rt.talking) { rt.boxText = e.target.value.trim(); rt.page = 0; rt.dirty = true; } persist(); };
+  $('voice').onchange = e => { S.voice = e.target.value; persist(); };
+  $('c1').oninput = e => { S.bg.c1 = e.target.value; rt.dirty = true; persist(); };
+  $('c1').onchange = () => renderBg();
+  $('c2').oninput = e => { S.bg.c2 = e.target.value; rt.dirty = true; persist(); };
+  $('c2').onchange = () => renderBg();
+  document.querySelectorAll('#viewSeg .chip').forEach(b => b.onclick = () => { S.view = b.dataset.view; syncControls(); rt.dirty = true; persist(); });
+  document.querySelectorAll('#syncSeg .chip').forEach(b => b.onclick = () => { S.sync = b.dataset.sync; syncControls(); persist(); });
+
+  bindRange('eX', () => S.eOff.x, v => S.eOff.x = v);
+  bindRange('eY', () => S.eOff.y, v => S.eOff.y = v);
+  bindRange('mX', () => S.mOff.x, v => S.mOff.x = v);
+  bindRange('mY', () => S.mOff.y, v => S.mOff.y = v);
+  bindRange('rate', () => S.rate, v => S.rate = v, v => (+v).toFixed(2));
+  bindRange('pitch', () => S.pitch, v => S.pitch = v, v => (+v).toFixed(2));
+  bindRange('fps', () => S.fps, v => S.fps = v);
+
+  document.addEventListener('keydown', e => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (['input', 'textarea', 'select'].includes(tag) || e.metaKey || e.ctrlKey || e.altKey) return;
+    const ef = families(EYES).map(x => x[0]), mf = families(MOUTHS).map(x => x[0]);
+    const stepFam = (list, cur, d) => list[(list.indexOf(cur) + d + list.length) % list.length];
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const f = stepFam(ef, fam(S.eye), e.key === 'ArrowRight' ? 1 : -1);
+      setEye(variantOr('eyes', f, variant(S.eye), variantOr('eyes', f, 0, f + '1'))); e.preventDefault();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const f = stepFam(mf, fam(S.mouth), e.key === 'ArrowDown' ? 1 : -1);
+      setMouth(variantOr('mouths', f, variant(S.mouth), variantOr('mouths', f, 0, f + '1'))); e.preventDefault();
+    } else if (e.key === 'b' || e.key === 'B') { startBlink(); }
+    else if (e.key === 'r' || e.key === 'R') { randomize(); }
+    else if (e.key === 'Enter' && tag !== 'button') { if (rt.nextPage && rt.nextPage()) e.preventDefault(); }
+    else if (e.key === ' ' && tag !== 'button') { e.preventDefault(); rt.talking ? stopTalk() : startTalk(); }
+  });
+
+  if (speechAvailable()) { populateVoices(); speechSynthesis.onvoiceschanged = populateVoices; }
+  else { $('voice').disabled = true; }
+}
+
+/* ================== Chargement ================== */
+function loadImage(k, src) {
+  return new Promise(res => { const im = new Image(); im.onload = () => { imgs[k] = im; res(); }; im.onerror = () => res(); im.src = src; });
+}
+function cleanJaw() {
+  // Le corps d'origine garde une zone de peau rectangulaire qui finit net à y=344 (coordonnées du corps).
+  // La vraie ligne de mâchoire est dans le sprite du menton : sous cette ligne, on prolonge vers le haut
+  // le pixel situé juste sous la coupure (ombre du cou ou col), colonne par colonne.
+  const b = imgs.b000, ch = imgs.chin; if (!b || !ch) return;
+  const c = document.createElement('canvas'); c.width = b.naturalWidth; c.height = b.naturalHeight;
+  const cc = c.getContext('2d'); cc.drawImage(b, 0, 0);
+  const k = c.width / BODY.size;
+  const cx0 = MOUTH.x - BODY.x, cy0 = MOUTH.y - BODY.y;
+  const cw = document.createElement('canvas'); cw.width = 256; cw.height = 128;
+  const cwc = cw.getContext('2d'); cwc.drawImage(ch, 0, 0, 256, 128);
+  const chin = cwc.getImageData(0, 0, 256, 128).data;
+  const CUT = 344, y0 = 300;
+  const region = cc.getImageData(Math.round(cx0 * k), Math.round(y0 * k), Math.round(200 * k), Math.round(60 * k));
+  const R = region.data, RW = region.width;
+  const px = (x, y) => ((y - y0) * RW + (x - cx0)) * 4;
+  // Pixel par pixel : sous le contour du menton, tout pixel clair de la bande [300, CUT+2]
+  // prend la couleur du pixel CUT+4 de la même colonne ; puis une passe sur les voisins
+  // anticrénelés (luminance >= 80) des pixels déjà traités.
+  const done = new Set();
+  const ends = new Map();
+  for (let x = cx0 - 1; x < cx0 + 200; x++) {
+    let end = -1;
+    if (x > cx0 && x < cx0 + 199) for (let y = 127; y >= 0; y--) if (chin[(y * 256 + (x - cx0)) * 4 + 3] > 200) { end = cy0 + y; break; }
+    ends.set(x, end);
+  }
+  const lumAt = i => (R[i] + R[i + 1] + R[i + 2]) / 3;
+  const paint = (x, y) => { const i = px(x, y), src = px(x, CUT + 4); for (let j = 0; j < 4; j++) R[i + j] = R[src + j]; done.add(x + ',' + y); };
+  ends.forEach((end, x) => {
+    if (end < 0 || end >= CUT + 2) return;
+    for (let y = Math.max(end + 1, y0); y <= CUT + 2; y++) {
+      const i = px(x, y), l = lumAt(i);
+      if (l >= 150 && R[i] >= R[i + 2] && R[i] - R[i + 2] < 60) paint(x, y);
+    }
+  });
+  [...done].forEach(k => {
+    const [x, y] = k.split(',').map(Number);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, e = ends.get(nx);
+      if (e === undefined || e < 0 || ny <= e || ny < y0 || ny > CUT + 2 || done.has(nx + ',' + ny)) continue;
+      if (lumAt(px(nx, ny)) >= 80) paint(nx, ny);
+    }
+  });
+  cc.putImageData(region, Math.round(cx0 * k), Math.round(y0 * k));
+  imgs.b000 = c;
+}
+function buildEyeThumbs() {
+  // Vignette des yeux posée sur le visage, recadrée sur le regard
+  const sx = FACE.x + 4, sy = FACE.y + 40, sw = 248, sh = 70;
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  const cc = c.getContext('2d');
+  EYES.forEach(k => {
+    cc.clearRect(0, 0, sw, sh);
+    if (imgs.b000) cc.drawImage(imgs.b000, sx - BODY.x, sy - BODY.y, sw, sh, 0, 0, sw, sh);
+    if (imgs[k]) cc.drawImage(imgs[k], FACE.x - sx, FACE.y - sy);
+    thumbs[k] = c.toDataURL('image/webp', 0.85);
+  });
+}
+function buildMouthThumbs() {
+  // Vignette : bouche + menton posés sur la peau du personnage, recadrés sur les lèvres
+  const sx = MOUTH.x, sy = MOUTH.y + 14, sw = 168, sh = 84;
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  const cc = c.getContext('2d');
+  MOUTHS.forEach(k => {
+    cc.clearRect(0, 0, sw, sh);
+    cc.fillStyle = '#0f0e15'; cc.fillRect(0, 0, sw, sh);
+    if (imgs.b000) cc.drawImage(imgs.b000, sx - BODY.x, sy - BODY.y, sw, sh, 0, 0, sw, sh);
+    if (imgs.chin) cc.drawImage(imgs.chin, MOUTH.x - sx, MOUTH.y - sy);
+    if (imgs[k]) cc.drawImage(imgs[k], MOUTH.x - sx, MOUTH.y - sy);
+    thumbs[k] = c.toDataURL('image/webp', 0.85);
+  });
+}
+async function init() {
+  load();
+  rt.boxText = S.text;
+  compose(ctx);
+  setStatus('Chargement des sprites…');
+  try {
+    if (window.RINGO_DATA) DATA = window.RINGO_DATA;
+    else {
+      const res = await fetch('data.json');
+      if (!res.ok) throw new Error(res.status);
+      DATA = await res.json();
+    }
+  } catch (e) {
+    setStatus('Les sprites n’ont pas pu être chargés. Recharge la page.', 'err'); return;
+  }
+  EYES = Object.keys(DATA.eyes).sort(); MOUTHS = Object.keys(DATA.mouths).sort();
+  if (!DATA.eyes[S.eye]) S.eye = EYES[0];
+  if (!DATA.mouths[S.mouth]) S.mouth = MOUTHS[0];
+  const all = [...Object.entries(DATA.eyes), ...Object.entries(DATA.mouths), ...Object.entries(DATA.base), ...Object.entries(DATA.arms), ...Object.entries(DATA.chin)];
+  await Promise.all(all.map(([k, src]) => loadImage(k, src)));
+  cleanJaw();
+  // Fondu du bas des yeux (16 px) pour éviter la ligne de raccord avec le menton
+  EYES.forEach(k => {
+    const im = imgs[k]; if (!im) return;
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const cc = c.getContext('2d');
+    cc.drawImage(im, 0, 0);
+    const fade = 16 * c.height / 128;
+    const g = cc.createLinearGradient(0, 0, 0, c.height);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1 - fade / c.height, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cc.globalCompositeOperation = 'destination-in';
+    cc.fillStyle = g; cc.fillRect(0, 0, c.width, c.height);
+    imgs[k] = c;
+  });
+  if (!Array.isArray(S.layers)) S.layers = [];
+  try { await restoreLayers(); } catch (e) { S.layers = []; S.pose = 'b000'; }
+  try { await document.fonts.ready; } catch (e) {}
+  buildMouthThumbs(); buildEyeThumbs();
+  $('nEyes').textContent = families(EYES).length + ' familles';
+  $('nMouth').textContent = families(MOUTHS).length + ' familles';
+  $('lgIcons').innerHTML = ICON.mouthShut + ICON.mouthHalf + ICON.mouthOpen;
+  bind(); syncControls(); renderEyes(); renderMouths(); renderSaved(); setSub('eyes');
+  try { const t = sessionStorage.getItem('ringo-tab'); if (t) selectTab(t); } catch (e) {}
+  scheduleBlink(performance.now());
+  updateButtons(); setStatus(rt.migrated ? 'Visage recalé : tes anciens décalages des yeux et de la bouche ont été remis à zéro.' : '', rt.migrated ? 'ok' : undefined);
+  if (rt.migrated) persist();
+  rt.dirty = true; requestAnimationFrame(frame);
+
+  if (window.claude && window.claude.use) {
+    window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
+  }
+}
+init();
+})();
+</script>
+
+</body>
+</html>
