@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arcade 3D, jeux 3D dans le navigateur — Gyslin Puyraimond</title>
+  <meta name="description" content="Projet personnel : plateforme de six jeux 3D jouables dans le navigateur, réalisée avec Three.js (WebGL), avec un mode multijoueur en ligne.">
+  <meta name="author" content="Gyslin Puyraimond">
+  <meta name="theme-color" content="#090c11">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}</script>
+  <script src="../assets/js/main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">GP</span>
+        <span class="brand-text">Gyslin Puyraimond<small>BTS SIO · option SLAM</small></span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Navigation principale">
+        <ul>
+          <li><a href="../index.html">Accueil</a></li>
+          <li><a href="../parcours.html">Parcours</a></li>
+          <li><a href="../stages.html">Stages</a></li>
+          <li><a href="../realisations.html" aria-current="true">Réalisations</a></li>
+          <li><a href="../competences.html">Compétences</a></li>
+          <li><a href="../veille.html">Veille</a></li>
+          <li><a href="../synthese.html">Synthèse</a></li>
+          <li><a class="nav-cta" href="../cv.html">CV</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" type="button" aria-label="Activer le thème clair">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Ouvrir le menu">
+          <span class="nav-toggle-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <div class="page-head">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+          <ol>
+            <li><a href="../index.html">Accueil</a></li>
+            <li><a href="../realisations.html">Réalisations</a></li>
+            <li aria-current="page">Arcade 3D</li>
+          </ol>
+        </nav>
+        <p class="eyebrow">Projet personnel</p>
+        <h1>Arcade 3D</h1>
+        <p class="lead">Une plateforme web qui réunit six jeux 3D jouables directement dans le navigateur, sans installation.</p>
+        <div class="card-meta"><span class="badge badge-perso">Personnel</span><span>Octobre 2026</span></div>
+      </div>
+    </div>
+
+    <div class="container detail">
+      <article class="prose">
+        <h2>Contexte</h2>
+        <p>J'ai voulu explorer la 3D temps réel sur le web. Le projet regroupe plusieurs jeux autour d'un lanceur commun, avec un objectif : un rendu soigné qui reste fluide.</p>
+
+        <h2>Les jeux</h2>
+        <ul>
+          <li><strong>Sniper Arena</strong> : combats en équipes contre des bots ou en ligne, cinq armes au choix, camouflages et tenues, plusieurs cartes originales.</li>
+          <li><strong>Racing</strong> : course de karts sur plusieurs circuits.</li>
+          <li><strong>Bastion</strong> : résister à des vagues d'ennemis successives.</li>
+          <li><strong>Nova Strike</strong> : shoot spatial jusqu'au combat contre le boss.</li>
+          <li><strong>Fantasy RPG</strong> et <strong>Medieval Open World</strong> : jeu de rôle et monde ouvert médiéval.</li>
+        </ul>
+
+        <h2>Ce que j'ai réalisé</h2>
+        <ul>
+          <li><strong>Rendu 3D avec Three.js (WebGL)</strong> : ombres dynamiques, effets de post-traitement (halo lumineux, occlusion ambiante), matériaux détaillés et ciel animé.</li>
+          <li><strong>Réglages de qualité graphique</strong> pour adapter le rendu à la puissance de l'ordinateur.</li>
+          <li><strong>Son</strong> spatialisé (gauche / droite) avec réverbération, et un bruit propre à chaque arme.</li>
+          <li><strong>Multijoueur en ligne</strong> par WebSocket, avec un serveur Node.js qui transmet l'équipement de chaque joueur.</li>
+          <li><strong>Un lanceur</strong> commun pour choisir son jeu et régler les paramètres.</li>
+        </ul>
+
+        <h2>Difficultés rencontrées et solutions</h2>
+        <ul>
+          <li><strong>Concilier qualité graphique et fluidité.</strong> Plusieurs niveaux de qualité, réglables dans les paramètres, permettent de garder une bonne fluidité sur une machine modeste.</li>
+          <li><strong>Tester sans carte graphique dédiée.</strong> Des parties scriptées vérifient que chaque jeu se charge sans erreur et se joue jusqu'au bout.</li>
+        </ul>
+
+        <h2>Compétences mobilisées</h2>
+        <ul class="comp-list">
+          <li><strong>Organiser son développement professionnel</strong><span>Autoformation à la 3D temps réel (Three.js, WebGL) et à l'architecture d'un jeu en ligne.</span></li>
+        </ul>
+
+        <h2>Bilan</h2>
+        <p>Ce projet m'a fait sortir du développement web classique : boucle de jeu, rendu 3D, optimisation des performances et synchronisation entre joueurs.</p>
+
+        <h2>Ressources</h2>
+        <div class="todo-block">
+          <p><strong>À compléter :</strong> lien vers le dépôt GitHub et captures d'écran (lanceur, Sniper Arena, Racing).</p>
+        </div>
+
+        <nav class="pager" aria-label="Réalisations">
+          <a href="manhunt-aurillac.html"><span>Réalisation précédente</span>Manhunt Aurillac</a>
+        </nav>
+      </article>
+
+      <aside class="detail-aside" aria-label="Informations clés">
+        <div class="card">
+          <dl class="meta-list">
+            <div><dt>Période</dt><dd>Octobre 2026</dd></div>
+            <div><dt>Cadre</dt><dd>Projet personnel</dd></div>
+            <div><dt>Contenu</dt><dd>6 jeux et un lanceur</dd></div>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Environnement technique</h3>
+          <ul class="tags">
+            <li><span class="tag">JavaScript</span></li>
+            <li><span class="tag">Three.js</span></li>
+            <li><span class="tag">WebGL</span></li>
+            <li><span class="tag">Node.js</span></li>
+            <li><span class="tag">WebSocket</span></li>
+            <li><span class="tag">Claude Code (assistant IA)</span></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">GP</span>
+          <span class="brand-text">Gyslin Puyraimond<small>BTS SIO · option SLAM</small></span>
+        </a>
+        <p>Étudiant en BTS SIO option SLAM à Aurillac. Je conçois des applications web et je me spécialise vers l'intelligence artificielle.</p>
+      </div>
+      <nav aria-label="Portfolio">
+        <h2>Portfolio</h2>
+        <ul class="footer-links">
+          <li><a href="../parcours.html">Parcours</a></li>
+          <li><a href="../stages.html">Stages</a></li>
+          <li><a href="../realisations.html">Réalisations</a></li>
+          <li><a href="../competences.html">Compétences</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Examen">
+        <h2>Épreuve E5</h2>
+        <ul class="footer-links">
+          <li><a href="../veille.html">Veille technologique</a></li>
+          <li><a href="../synthese.html">Tableau de synthèse</a></li>
+          <li><a href="../cv.html">CV</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2>Contact</h2>
+        <ul class="footer-links">
+          <li><a href="mailto:pgyslin@gmail.com">pgyslin@gmail.com</a></li>
+          <li><a href="https://github.com/pgyslin" target="_blank" rel="noopener me">GitHub<span class="sr-only"> (nouvel onglet)</span></a></li>
+          <li>Aurillac (15)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 Gyslin Puyraimond. Tous droits réservés.</p>
+      <a href="../mentions-legales.html">Mentions légales</a>
+    </div>
+  </footer>
+</body>
+</html>

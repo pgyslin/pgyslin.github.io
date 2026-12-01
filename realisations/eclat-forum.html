@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Éclat, forum de discussion (Symfony) — Gyslin Puyraimond</title>
+  <meta name="description" content="Réalisation BTS SIO SLAM : application de forum en Symfony avec Doctrine (utilisateurs, thèmes, messages), requêtes QueryBuilder et tests fonctionnels PHPUnit.">
+  <meta name="author" content="Gyslin Puyraimond">
+  <meta name="theme-color" content="#090c11">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}</script>
+  <script src="../assets/js/main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">GP</span>
+        <span class="brand-text">Gyslin Puyraimond<small>BTS SIO · option SLAM</small></span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Navigation principale">
+        <ul>
+          <li><a href="../index.html">Accueil</a></li>
+          <li><a href="../parcours.html">Parcours</a></li>
+          <li><a href="../stages.html">Stages</a></li>
+          <li><a href="../realisations.html" aria-current="true">Réalisations</a></li>
+          <li><a href="../competences.html">Compétences</a></li>
+          <li><a href="../veille.html">Veille</a></li>
+          <li><a href="../synthese.html">Synthèse</a></li>
+          <li><a class="nav-cta" href="../cv.html">CV</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" type="button" aria-label="Activer le thème clair">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Ouvrir le menu">
+          <span class="nav-toggle-bars" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <div class="page-head">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+          <ol>
+            <li><a href="../index.html">Accueil</a></li>
+            <li><a href="../realisations.html">Réalisations</a></li>
+            <li aria-current="page">Éclat</li>
+          </ol>
+        </nav>
+        <p class="eyebrow">Réalisation en formation</p>
+        <h1>Éclat, forum de discussion</h1>
+        <p class="lead">Une application de forum développée avec Symfony : des utilisateurs, des thèmes de discussion et des messages, reliés entre eux par l'ORM Doctrine.</p>
+        <div class="card-meta"><span class="badge badge-formation">Formation</span><span>Bloc 2 « Conception et développement d'applications »</span></div>
+      </div>
+    </div>
+
+    <div class="container detail">
+      <article class="prose">
+        <h2>Contexte</h2>
+        <p>Cette réalisation correspond aux activités 5-5 et 5-6 du bloc 2 « Conception et développement d'applications », en 2<sup>e</sup> année. Le sujet consistait à construire étape par étape une application de forum avec le framework Symfony.</p>
+
+        <h2>Besoins</h2>
+        <ul>
+          <li>Gérer des utilisateurs identifiés par un pseudo.</li>
+          <li>Créer des thèmes de discussion, avec un sujet, une date et un créateur.</li>
+          <li>Publier des messages dans un thème, au nom d'un utilisateur.</li>
+          <li>Afficher pour chaque thème le nombre de messages et le dernier message publié, puis une page par thème avec tous ses messages.</li>
+        </ul>
+
+        <h2>Ce que j'ai réalisé</h2>
+        <h3>Le modèle de données</h3>
+        <p>Trois entités Doctrine reliées entre elles :</p>
+        <ul>
+          <li><strong>Utilisateur</strong> : pseudo et mot de passe ;</li>
+          <li><strong>Theme</strong> : sujet, date de création, créateur et liste de ses messages ;</li>
+          <li><strong>Message</strong> : texte, date, auteur et thème.</li>
+        </ul>
+        <p>Un utilisateur peut créer plusieurs thèmes et écrire plusieurs messages, et un thème contient plusieurs messages : ce sont des relations <code>ManyToOne</code> et <code>OneToMany</code>. Le schéma de la base est généré par des migrations Doctrine.</p>
+
+        <h3>Les fonctionnalités</h3>
+        <ul>
+          <li>Liste des thèmes avec, pour chacun, le nombre de messages et le dernier message publié.</li>
+          <li>Ajout et modification d'un thème, avec le choix du créateur dans une liste déroulante.</li>
+          <li>Page d'un thème qui affiche tous ses messages, du plus récent au plus ancien.</li>
+          <li>Ajout d'un message par l'utilisateur choisi, via la route <code>/message/add/{utilisateur}/{theme}</code>. L'auteur, le thème et la date sont renseignés par le contrôleur.</li>
+        </ul>
+
+        <h3>Les requêtes personnalisées</h3>
+        <p>Dans les repositories, des requêtes écrites avec le QueryBuilder de Doctrine :</p>
+        <ul>
+          <li><code>findDernierMessageDuTheme()</code> : le message le plus récent d'un thème ;</li>
+          <li><code>findByThemeDuPlusRecent()</code> : les messages d'un thème triés par date décroissante ;</li>
+          <li><code>messageNombreDeTheme()</code> : le nombre de messages d'un thème.</li>
+        </ul>
+
+        <h3>Les tests</h3>
+        <p>Des tests fonctionnels PHPUnit (<code>WebTestCase</code>), exécutés sur une base de test dédiée, vérifient l'ajout d'un thème avec son créateur, l'ajout d'un message, le nombre de messages et l'ordre d'affichage.</p>
+
+        <h2>Difficultés rencontrées et solutions</h2>
+        <ul>
+          <li><strong>Pages des thèmes en erreur.</strong> Plusieurs causes : des <code>use</code> manquants dans le contrôleur, des routes doublées par le préfixe (<code>/theme/theme/add</code>), une méthode qui ne renvoyait pas de réponse au premier affichage, et un nom de variable différent entre le contrôleur et la vue. Chaque point a été corrigé à partir des messages d'erreur de Symfony.</li>
+          <li><strong>Date obligatoire non renseignée.</strong> La date est initialisée dans le constructeur de l'entité.</li>
+          <li><strong>Champ « créateur » absent du formulaire.</strong> Ajout d'une liste déroulante des utilisateurs, affichés par pseudo.</li>
+          <li><strong>Tests instables.</strong> Un test retrouvait un message laissé en base par une exécution précédente : il utilise désormais un texte différent à chaque passage.</li>
+          <li><strong>Clés étrangères non appliquées.</strong> Les tables utilisent le moteur MyISAM, réglage par défaut de WAMP, qui ignore les clés étrangères. Amélioration identifiée : passer les tables en InnoDB.</li>
+        </ul>
+
+        <h2>Compétences mobilisées</h2>
+        <ul class="comp-list">
+          <li><strong>Répondre aux incidents et aux demandes d'assistance et d'évolution</strong><span>Diagnostic et correction des erreurs, puis évolutions successives de l'application : gestion des messages, page de thème, statistiques par thème.</span></li>
+          <li><strong>Développer la présence en ligne de l'organisation</strong><span>Évolution d'un site web qui exploite les données de l'organisation (utilisateurs, thèmes, messages).</span></li>
+          <li><strong>Mettre à disposition des utilisateurs un service informatique</strong><span>Tests fonctionnels automatisés pour vérifier le service avant sa mise à disposition.</span></li>
+        </ul>
+
+        <h2>Bilan</h2>
+        <p>Ce projet m'a fait pratiquer les relations entre entités et les requêtes Doctrine, l'organisation de Symfony (contrôleurs, formulaires, vues Twig) et l'intérêt des tests automatisés pour vérifier qu'une évolution ne casse rien.</p>
+        <p>Pistes d'amélioration : une vraie authentification avec le composant Security de Symfony (mots de passe hachés, rôles) et le passage des tables en InnoDB.</p>
+
+        <h2>Ressources</h2>
+        <div class="todo-block">
+          <p><strong>À compléter :</strong></p>
+          <ul>
+            <li>lien vers le dépôt GitHub du projet ;</li>
+            <li>captures d'écran : liste des thèmes, page d'un thème, formulaire de message (à placer dans <code>assets/img/</code>).</li>
+          </ul>
+        </div>
+
+        <nav class="pager" aria-label="Réalisations">
+          <a class="next" href="gestion-personnes.html"><span>Réalisation suivante</span>Gestion de personnes</a>
+        </nav>
+      </article>
+
+      <aside class="detail-aside" aria-label="Informations clés">
+        <div class="card">
+          <dl class="meta-list">
+            <div><dt>Période</dt><dd>Novembre 2026</dd></div>
+            <div><dt>Cadre</dt><dd>Formation, bloc 2 (activités 5-5 et 5-6)</dd></div>
+            <div><dt>Modalité</dt><dd>Individuel</dd></div>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Environnement technique</h3>
+          <ul class="tags">
+            <li><span class="tag">PHP 8</span></li>
+            <li><span class="tag">Symfony</span></li>
+            <li><span class="tag">Doctrine ORM</span></li>
+            <li><span class="tag">Twig</span></li>
+            <li><span class="tag">PHPUnit</span></li>
+            <li><span class="tag">MySQL / MariaDB</span></li>
+            <li><span class="tag">WAMP</span></li>
+            <li><span class="tag">Composer</span></li>
+            <li><span class="tag">Git</span></li>
+            <li><span class="tag">VS Code</span></li>
+            <li><span class="tag">Claude Code (assistant IA)</span></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">GP</span>
+          <span class="brand-text">Gyslin Puyraimond<small>BTS SIO · option SLAM</small></span>
+        </a>
+        <p>Étudiant en BTS SIO option SLAM à Aurillac. Je conçois des applications web et je me spécialise vers l'intelligence artificielle.</p>
+      </div>
+      <nav aria-label="Portfolio">
+        <h2>Portfolio</h2>
+        <ul class="footer-links">
+          <li><a href="../parcours.html">Parcours</a></li>
+          <li><a href="../stages.html">Stages</a></li>
+          <li><a href="../realisations.html">Réalisations</a></li>
+          <li><a href="../competences.html">Compétences</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Examen">
+        <h2>Épreuve E5</h2>
+        <ul class="footer-links">
+          <li><a href="../veille.html">Veille technologique</a></li>
+          <li><a href="../synthese.html">Tableau de synthèse</a></li>
+          <li><a href="../cv.html">CV</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2>Contact</h2>
+        <ul class="footer-links">
+          <li><a href="mailto:pgyslin@gmail.com">pgyslin@gmail.com</a></li>
+          <li><a href="https://github.com/pgyslin" target="_blank" rel="noopener me">GitHub<span class="sr-only"> (nouvel onglet)</span></a></li>
+          <li>Aurillac (15)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 Gyslin Puyraimond. Tous droits réservés.</p>
+      <a href="../mentions-legales.html">Mentions légales</a>
+    </div>
+  </footer>
+</body>
+</html>
